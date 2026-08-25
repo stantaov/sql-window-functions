@@ -1,0 +1,720 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>SQL Window Functions — Interactive Course</title>
+<style>
+:root{
+  --bg:#0d1117; --bg2:#161b22; --panel:#1c2128; --border:#30363d;
+  --ink:#e6edf3; --muted:#8b949e; --accent:#f0883e; --accent2:#58a6ff;
+  --green:#3fb950; --red:#f85149; --purple:#bc8cff; --yellow:#d29922;
+  --mono:'SF Mono','Cascadia Code',Consolas,monospace;
+  --sans:'Segoe UI',system-ui,sans-serif;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{height:100%;background:#000;overflow:hidden;font-family:var(--sans)}
+#stage-wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
+#stage{width:1920px;height:1080px;background:var(--bg);color:var(--ink);position:relative;overflow:hidden;flex:none}
+.slide{position:absolute;inset:0;padding:70px 90px;display:none;flex-direction:column}
+.slide.active{display:flex}
+.kicker{font-size:20px;letter-spacing:.25em;text-transform:uppercase;color:var(--accent);font-weight:600;margin-bottom:14px}
+h1{font-size:88px;line-height:1.05;font-weight:800;letter-spacing:-.02em}
+h2{font-size:56px;font-weight:750;letter-spacing:-.01em;margin-bottom:10px}
+.sub{font-size:26px;color:var(--muted);max-width:1300px;margin-bottom:34px}
+.body{flex:1;display:flex;gap:50px;min-height:0;align-items:stretch}
+.col{display:flex;flex-direction:column;min-width:0}
+.grow{flex:1}
+code,.mono{font-family:var(--mono)}
+.sqlblock{background:#0a0d12;border:1px solid var(--border);border-radius:12px;padding:24px 28px;font-family:var(--mono);font-size:23px;line-height:1.65;white-space:pre}
+.sqlblock .kw{color:var(--accent2);font-weight:700}
+.sqlblock .fn{color:var(--purple);font-weight:600}
+.sqlblock .str{color:#a5d6ff}
+.sqlblock .cm{color:#6e7681}
+.sqlblock .hl{background:rgba(240,136,62,.16);border-radius:4px;padding:1px 4px;outline:1px solid rgba(240,136,62,.45)}
+table.data{border-collapse:collapse;font-family:var(--mono);font-size:21px;width:auto}
+table.data th{background:var(--panel);color:var(--accent2);padding:10px 18px;border:1px solid var(--border);font-weight:700;text-align:left;white-space:nowrap}
+table.data td{padding:10px 18px;border:1px solid var(--border);background:var(--bg2);transition:background .35s,color .35s,border-color .35s;white-space:nowrap}
+tr.win td{background:rgba(240,136,62,.22)}
+tr.peer td{background:rgba(88,166,255,.14)}
+td.newval{color:var(--green);font-weight:700}
+td.arrowcell{color:var(--accent);font-weight:700}
+.btnrow{display:flex;gap:16px;margin-top:26px;flex-wrap:wrap}
+button.ctl{background:var(--panel);border:1px solid var(--border);color:var(--ink);font-size:21px;padding:13px 30px;border-radius:9px;cursor:pointer;font-family:var(--sans);font-weight:600;transition:.15s}
+button.ctl:hover{border-color:var(--accent);color:var(--accent)}
+button.ctl.primary{background:var(--accent);border-color:var(--accent);color:#0d1117}
+button.ctl.primary:hover{filter:brightness(1.12);color:#0d1117}
+.caption{margin-top:22px;font-size:22px;color:var(--muted);max-width:820px;line-height:1.5}
+.caption b{color:var(--ink)}
+.note{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:22px 26px;font-size:22px;line-height:1.55}
+.note b{color:var(--accent)}
+.pill{display:inline-block;background:rgba(240,136,62,.14);border:1px solid var(--accent);color:var(--accent);border-radius:99px;padding:5px 20px;font-size:19px;font-weight:700;letter-spacing:.06em}
+/* nav */
+#nav{position:absolute;bottom:26px;right:44px;display:flex;align-items:center;gap:18px;z-index:50}
+#nav button{background:var(--panel);border:1px solid var(--border);color:var(--ink);width:52px;height:52px;border-radius:10px;font-size:24px;cursor:pointer}
+#nav button:hover{border-color:var(--accent)}
+#counter{font-family:var(--mono);font-size:20px;color:var(--muted)}
+#bar{position:absolute;top:0;left:0;height:5px;background:var(--accent);z-index:60;transition:width .3s}
+.hint{position:absolute;bottom:32px;left:90px;color:#555f6b;font-size:18px}
+.framebox{position:absolute;border:2px solid var(--accent);border-radius:6px;pointer-events:none;box-shadow:0 0 22px rgba(240,136,62,.35);opacity:0;transition:all .6s cubic-bezier(.4,0,.2,1)}
+.tagchip{display:inline-block;font-family:var(--mono);font-size:19px;padding:3px 12px;border-radius:6px;margin-right:8px}
+.bigarrow{position:absolute;font-size:40px;color:var(--accent);opacity:0;transition:all .6s;pointer-events:none;font-weight:900;text-shadow:0 2px 8px #000}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="stage-wrap"><div id="stage">
+
+<!-- ============ SLIDE 1 : TITLE ============ -->
+<section class="slide active" style="justify-content:center">
+  <div style="position:absolute;inset:0;background:
+    radial-gradient(ellipse 900px 500px at 75% 80%, rgba(240,136,62,.09), transparent),
+    radial-gradient(ellipse 700px 400px at 15% 15%, rgba(88,166,255,.07), transparent)"></div>
+  <div class="kicker">Interactive SQL Course · No prior knowledge needed</div>
+  <h1>SQL <span style="color:var(--accent)">Window Functions</span><br>from zero</h1>
+  <p class="sub" style="font-size:30px;margin-top:26px">Watch every function work row-by-row with live animations.
+  Press <span class="pill">→</span> or click Next to begin.</p>
+  <div style="margin-top:60px;display:flex;gap:14px;flex-wrap:wrap">
+    <span class="tagchip" style="background:rgba(88,166,255,.15);color:var(--accent2)">Ranking</span>
+    <span class="tagchip" style="background:rgba(63,185,80,.15);color:var(--green)">Aggregates</span>
+    <span class="tagchip" style="background:rgba(188,140,255,.15);color:var(--purple)">Navigation</span>
+    <span class="tagchip" style="background:rgba(210,153,34,.15);color:var(--yellow)">Distribution</span>
+  </div>
+  <div class="hint">← → arrow keys navigate · every demo has a Play button</div>
+</section>
+
+<!-- ============ SLIDE 2 : THE PROBLEM / NOT JUST AGGREGATION ============ -->
+<section class="slide">
+  <div class="kicker">The idea</div>
+  <h2>The problem GROUP BY can't solve</h2>
+  <p class="sub">You want each sales row <i>plus</i> a computed value from other rows — without collapsing rows away.</p>
+  <div class="body">
+    <div class="col" style="flex:1">
+      <div class="note"><b>GROUP BY:</b> many rows in → one row out. The detail disappears.</div>
+      <table class="data" style="margin-top:24px"><tr><th>region</th><th>SUM(sales)</th></tr>
+        <tr><td>East</td><td>500</td></tr><tr><td>West</td><td>700</td></tr></table>
+      <p class="caption" style="margin-top:20px">Where did the individual orders go? <b>Gone.</b></p>
+    </div>
+    <div class="col grow">
+      <div class="note"><b>A window function:</b> keeps every row, and adds a value computed over a "window" of related rows. Detail + insight on the same line.</div>
+      <table class="data" id="t-idea" style="margin-top:24px">
+        <tr><th>order</th><th>region</th><th>sales</th><th>SUM() OVER()</th></tr>
+        <tr><td>1</td><td>East</td><td>200</td><td></td></tr>
+        <tr><td>2</td><td>West</td><td>300</td><td></td></tr>
+        <tr><td>3</td><td>East</td><td>300</td><td></td></tr>
+        <tr><td>4</td><td>West</td><td>400</td><td></td></tr>
+      </table>
+      <div class="btnrow"><button class="ctl primary" onclick="demoIdea()">▶ Show what the window sees</button></div>
+      <p class="caption" id="cap-idea">Every row stays. Each one gets the grand total <b>1200</b> stamped next to it.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 3 : FOUR FAMILIES ============ -->
+<section class="slide">
+  <div class="kicker">The map</div>
+  <h2>Window functions are NOT just aggregations</h2>
+  <p class="sub">Four families. Only one of them sums anything.</p>
+  <div class="body" style="align-content:start;grid-template-columns:1fr 1fr;display:grid;gap:34px;flex:none">
+    <div class="note"><span class="tagchip" style="background:rgba(88,166,255,.15);color:var(--accent2)">RANKING</span><br><br>
+      <span class="mono" style="color:var(--accent2)">ROW_NUMBER · RANK · DENSE_RANK</span><br><br>
+      Give each row a position within its window — 1st, 2nd, 3rd… Zero math on values.</div>
+    <div class="note"><span class="tagchip" style="background:rgba(63,185,80,.15);color:var(--green)">AGGREGATE</span><br><br>
+      <span class="mono" style="color:var(--green)">SUM · AVG · COUNT · MIN · MAX</span><br><br>
+      The familiar aggregates — but computed per-row across the window instead of collapsing rows.</div>
+    <div class="note"><span class="tagchip" style="background:rgba(188,140,255,.15);color:var(--purple)">NAVIGATION</span><br><br>
+      <span class="mono" style="color:var(--purple)">LAG · LEAD · FIRST_VALUE · LAST_VALUE · NTH_VALUE</span><br><br>
+      Reach into another row of the same window: previous row, next row, first row.</div>
+    <div class="note"><span class="tagchip" style="background:rgba(210,153,34,.15);color:var(--yellow)">DISTRIBUTION</span><br><br>
+      <span class="mono" style="color:var(--yellow)">NTILE · PERCENT_RANK · CUME_DIST</span><br><br>
+      Ask "where does this row sit?" — which quartile, what percentile.</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 4 : ANATOMY ============ -->
+<section class="slide">
+  <div class="kicker">Syntax</div>
+  <h2>Anatomy of OVER(...)</h2>
+  <p class="sub">Three optional parts inside the parentheses decide <i>which rows</i> each computation sees.</p>
+  <div class="body" style="flex-direction:column;gap:36px">
+    <div class="sqlblock" style="font-size:30px">
+<span class="fn">AVG</span>(sales) <span class="kw hl">OVER</span> (
+  <span class="kw">PARTITION BY</span> region   <span class="cm">-- ① split rows into groups (windows)</span>
+  <span class="kw">ORDER BY</span> month        <span class="cm">-- ② sort rows inside each window</span>
+  <span class="kw">ROWS BETWEEN</span> 1 <span class="kw">PRECEDING AND</span> <span class="kw">CURRENT ROW</span> <span class="cm">-- ③ pick a slice (frame)</span>
+)</div>
+    <div style="display:flex;gap:34px">
+      <div class="note" style="flex:1"><b>① PARTITION BY</b><br>Like GROUP BY, but rows survive. Each partition gets its own independent calculation.</div>
+      <div class="note" style="flex:1"><b>② ORDER BY</b><br>Sorts inside the partition. Required for rankings &amp; navigation; it also changes what aggregates see.</div>
+      <div class="note" style="flex:1"><b>③ Frame</b><br>Fine-tunes exactly which neighbouring rows are included — e.g. only the current + previous row.</div>
+    </div>
+    <p class="caption">Mental model: <b>a window is a subset of rows that slides past each row.</b> The function computes its answer using that subset, then moves on.</p>
+  </div>
+</section>
+
+<!-- ============ SLIDE 5 : PARTITION BY ANIMATION ============ -->
+<section class="slide">
+  <div class="kicker">Demo ① · Partitioning</div>
+  <h2>PARTITION BY — two separate worlds</h2>
+  <div class="body">
+    <div class="col" style="width:760px">
+      <div class="sqlblock"><span class="fn">SUM</span>(sales) <span class="kw hl">OVER</span> (<span class="kw">PARTITION BY</span> region)</div>
+      <div style="position:relative;margin-top:30px">
+        <table class="data" id="t-part">
+          <tr><th>order</th><th>region</th><th>sales</th><th>window_sum</th></tr>
+          <tr data-p="E"><td>1</td><td>East</td><td>200</td><td></td></tr>
+          <tr data-p="W"><td>2</td><td>West</td><td>300</td><td></td></tr>
+          <tr data-p="E"><td>3</td><td>East</td><td>300</td><td></td></tr>
+          <tr data-p="W"><td>4</td><td>West</td><td>400</td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-part"></div>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note">The engine makes <b>one pass per partition</b>. East rows only ever see East rows; West rows only see West rows. Watch the highlight jump between the two partitions as each total is stamped in.</div>
+      <div class="btnrow"><button class="ctl primary" onclick='playPart(this)'>▶ Run</button><button class="ctl" onclick="resetPart()">Reset</button></div>
+      <p class="caption" id="cap-part">Press Run — watch East sum to 500 while West independently sums to 700.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 6 : ORDER BY + RANKING ============ -->
+<section class="slide">
+  <div class="kicker">Demo ② · Ranking family</div>
+  <h2>ROW_NUMBER vs RANK vs DENSE_RANK</h2>
+  <div class="body">
+    <div class="col" style="width:900px">
+      <div class="sqlblock"><span class="fn">ROW_NUMBER</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> sales <span class="kw">DESC</span>)
+<span class="fn">RANK</span>()      <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> sales <span class="kw">DESC</span>)
+<span class="fn">DENSE_RANK</span>() <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> sales <span class="kw">DESC</span>)</div>
+      <div style="position:relative;margin-top:26px">
+        <table class="data" id="t-rank">
+          <tr><th>player</th><th>score</th><th>ROW_NUMBER</th><th>RANK</th><th>DENSE_RANK</th></tr>
+          <tr><td>Ana</td><td>95</td><td></td><td></td><td></td></tr>
+          <tr><td>Bo</td><td>95</td><td></td><td></td><td></td></tr>
+          <tr><td>Cy</td><td>88</td><td></td><td></td><td></td></tr>
+          <tr><td>Dee</td><td>81</td><td></td><td></td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-rank"></div>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note" id="rank-note">Ana and Bo <b>tie at 95</b>. That tie is where the three functions disagree — watch how each fills its column differently.</div>
+      <div class="btnrow"><button class="ctl primary" onclick='playRank(this)'>▶ Run</button><button class="ctl" onclick="resetRank()">Reset</button></div>
+      <ul class="caption" style="line-height:1.9">
+        <li><b>ROW_NUMBER</b>: strictly 1,2,3,4 — ties get arbitrary order.</li>
+        <li><b>RANK</b>: ties share a rank, then <i>skips</i> (1,1,3).</li>
+        <li><b>DENSE_RANK</b>: ties share, <i>no gaps</i> (1,1,2).</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 7 : LAG / LEAD ============ -->
+<section class="slide">
+  <div class="kicker">Demo ③ · Navigation family</div>
+  <h2>LAG &amp; LEAD — look sideways at other rows</h2>
+  <div class="body">
+    <div class="col" style="width:860px">
+      <div class="sqlblock"><span class="fn">LAG</span>(sales)  <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> month)  <span class="cm">-- previous row</span>
+<span class="fn">LEAD</span>(sales) <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> month)  <span class="cm">-- next row</span></div>
+      <div style="position:relative;margin-top:30px">
+        <table class="data" id="t-lag">
+          <tr><th>month</th><th>sales</th><th>prev_month</th><th>next_month</th></tr>
+          <tr><td>Jan</td><td>100</td><td></td><td></td></tr>
+          <tr><td>Feb</td><td>150</td><td></td><td></td></tr>
+          <tr><td>Mar</td><td>120</td><td></td><td></td></tr>
+          <tr><td>Apr</td><td>180</td><td></td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-lag"></div>
+        <svg id="ar-svg" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible"></svg>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note">No self-join needed. <b>LAG pulls the value from the row above</b>; LEAD from the row below. Watch the arrows fly between rows as each cell is filled. First row has nothing above → NULL. Perfect for month-over-month change:
+      <br><span class="mono" style="color:var(--green)">sales - LAG(sales) OVER (...)</span></div>
+      <div class="btnrow"><button class="ctl primary" onclick='playLag(this)'>▶ Run</button><button class="ctl" onclick="resetLag()">Reset</button></div>
+      <p class="caption" id="cap-lag"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 8 : RUNNING TOTAL / FRAMES ============ -->
+<section class="slide">
+  <div class="kicker">Demo ④ · Frames</div>
+  <h2>The sliding frame — running totals</h2>
+  <div class="body">
+    <div class="col" style="width:860px">
+      <div class="sqlblock"><span class="fn">SUM</span>(sales) <span class="kw">OVER</span> (
+  <span class="kw">ORDER BY</span> month
+  <span class="kw hl" id="run-frame">ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</span>
+)</div>
+      <div style="position:relative;margin-top:30px">
+        <table class="data" id="t-run">
+          <tr><th>month</th><th>sales</th><th>running_total</th></tr>
+          <tr><td>Jan</td><td>100</td><td></td></tr>
+          <tr><td>Feb</td><td>150</td><td></td></tr>
+          <tr><td>Mar</td><td>120</td><td></td></tr>
+          <tr><td>Apr</td><td>180</td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-run"></div>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note">This is the key mental image: an <b>orange frame grows downward</b>, swallowing Jan, then Jan+Feb, then Jan+Feb+Mar… Each row's answer is the sum of everything inside the frame <i>at that moment</i>.</div>
+      <div class="btnrow">
+        <button class="ctl primary" id="btn-run-mode" onclick='setRunMode(false)'>▶ Running total</button>
+        <button class="ctl" id="btn-slide-mode" onclick='setRunMode(true)'>▶ Moving sum (1 PRECEDING)</button>
+        <button class="ctl" onclick="resetRun()">Reset</button>
+      </div>
+      <p class="caption" id="cap-run">Frame = everything from the top up to here.</p>
+      <p class="caption">Other frames: <span class="mono">UNBOUNDED FOLLOWING</span>, <span class="mono">N PRECEDING / N FOLLOWING</span>. Default when you write ORDER BY without a frame: <span class="mono">RANGE BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 9 : BOUNDS REFERENCE ============ -->
+<section class="slide">
+  <div class="kicker">Frames deep-dive</div>
+  <h2>The five bounds — your frame vocabulary</h2>
+  <p class="sub">Pick any bound below to see exactly which rows it grabs as the frame slides down the table.</p>
+  <div class="body">
+    <div class="col" style="width:940px">
+      <table class="data" style="font-size:20px">
+        <tr><th>Bound Type</th><th>Definition</th><th>Typical Use Case</th></tr>
+        <tr id="b-up"><td class="mono" style="color:var(--accent)">UNBOUNDED PRECEDING</td><td>from start to current row</td><td>Running totals</td></tr>
+        <tr id="b-2p"><td class="mono" style="color:var(--accent)">2 PRECEDING</td><td>n rows before current row</td><td>Moving averages</td></tr>
+        <tr id="b-cr"><td class="mono" style="color:var(--accent)">CURRENT ROW</td><td>only current row</td><td>Rank calculations</td></tr>
+        <tr id="b-1f"><td class="mono" style="color:var(--accent)">1 FOLLOWING</td><td>m rows after current row</td><td>Lead-based analysis</td></tr>
+        <tr id="b-uf"><td class="mono" style="color:var(--accent)">UNBOUNDED FOLLOWING</td><td>current row to end</td><td>Remaining totals</td></tr>
+      </table>
+      <div class="sqlblock" style="margin-top:22px;font-size:21px" id="bounds-sql">ROWS BETWEEN <span class="hl">…</span></div>
+    </div>
+    <div class="col grow">
+      <div style="position:relative">
+        <table class="data" id="t-bounds">
+          <tr><th>month</th><th>sales</th><th>window_sum</th></tr>
+          <tr><td>Jan</td><td>100</td><td></td></tr>
+          <tr><td>Feb</td><td>150</td><td></td></tr>
+          <tr><td>Mar</td><td>120</td><td></td></tr>
+          <tr><td>Apr</td><td>180</td><td></td></tr>
+          <tr><td>May</td><td>90</td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-bounds"></div>
+      </div>
+      <div class="btnrow" style="flex-wrap:wrap">
+        <button class="ctl primary" id="bb-up" onclick="playBounds('up')">UNBOUNDED PRECEDING</button>
+        <button class="ctl" id="bb-2p" onclick="playBounds('2p')">2 PRECEDING</button>
+        <button class="ctl" id="bb-cr" onclick="playBounds('cr')">CURRENT ROW</button>
+        <button class="ctl" id="bb-1f" onclick="playBounds('1f')">1 FOLLOWING</button>
+        <button class="ctl" id="bb-uf" onclick="playBounds('uf')">UNBOUNDED FOLLOWING</button>
+      </div>
+      <p class="caption" id="cap-bounds">Pick a bound — the frame animates over every row so you see exactly what each one includes.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 10 : ROWS vs RANGE vs GROUPS ============ -->
+<section class="slide">
+  <div class="kicker">Frames deep-dive</div>
+  <h2>ROWS vs RANGE vs GROUPS</h2>
+  <p class="sub">Three keywords decide <i>what "N PRECEDING" actually counts</i> — and they differ only when values <b>tie</b>.</p>
+  <div class="body">
+    <div class="col" style="width:880px">
+      <div style="display:flex;gap:20px;flex-wrap:wrap">
+        <div class="note" style="flex:1;min-width:250px"><span class="mono" style="color:var(--accent)">ROWS</span><br><br>Counts <b>physical rows</b>. "1 PRECEDING" = exactly 1 row up, ties or not. Predictable — default choice.</div>
+        <div class="note" style="flex:1;min-width:250px"><span class="mono" style="color:var(--accent2)">RANGE</span><br><br>Counts <b>values</b>. "1 PRECEDING" = rows whose value falls within 1 unit — includes tied peers. The <b>silent default</b> when ORDER BY has no frame.</div>
+        <div class="note" style="flex:1;min-width:250px"><span class="mono" style="color:var(--purple)">GROUPS</span><br><br>Counts <b>peer groups</b>. "1 PRECEDING" = the whole previous tie-group. Newest of the three (SQL:2011).</div>
+      </div>
+      <div class="sqlblock" style="margin-top:24px;font-size:21px" id="rrg-sql">SUM(sales) OVER (ORDER BY sales
+  <span class="hl">ROWS</span> BETWEEN 1 PRECEDING AND CURRENT ROW)</div>
+      <div class="btnrow">
+        <button class="ctl primary" id="rb-rows" onclick="playRRG('rows')">ROWS</button>
+        <button class="ctl" id="rb-range" onclick="playRRG('range')">RANGE</button>
+        <button class="ctl" id="rb-groups" onclick="playRRG('groups')">GROUPS</button>
+      </div>
+    </div>
+    <div class="col grow">
+      <div style="position:relative">
+        <table class="data" id="t-rrg">
+          <tr><th>rep</th><th>sales</th><th>window_sum</th></tr>
+          <tr><td>Ana</td><td>100</td><td></td></tr>
+          <tr><td>Bo</td><td>150</td><td></td></tr>
+          <tr><td>Cy</td><td>150</td><td></td></tr>
+          <tr><td>Dee</td><td>180</td><td></td></tr>
+          <tr><td>Eli</td><td>200</td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-rrg"></div>
+      </div>
+      <p class="caption" id="cap-rrg"></p>
+      <div class="note" style="margin-top:10px;font-size:20px;line-height:1.5" id="rrg-steps">
+        <b>RANGE</b> — "1 PRECEDING" means <i>value ≥ current − 1</i>, not "one row up". The frame is the value window [current−1, current]:<br>
+        <span class="mono" style="font-size:18px;color:var(--muted)">Ana [99–100]→100 · Bo [149–150]→catches BOTH 150s→300 · Cy same→300 · Dee [179–180]→150 is out→180 · Eli→200</span><br>
+        Ties always move together in RANGE — Bo and Cy get identical answers.<br><br>
+        <b>GROUPS</b> — rows are bundled into tie-groups: {100}, {150,150}, {180}, {200}. "1 PRECEDING" = the <i>entire previous group</i>:<br>
+        <span class="mono" style="font-size:18px;color:var(--muted)">Ana→100 · Bo prev group {100}→100+150+150=250 · Cy same→250 · Dee prev group {150,150}→150+150+180=480 · Eli→380</span><br><br>
+        <b>Key contrast:</b> RANGE thinks in <b>values</b> (how close are the numbers?) — GROUPS thinks in <b>tie-blocks</b> (which group of equal rows comes before mine?). That's why Dee gets 180 under RANGE but 480 under GROUPS. <b>Rule:</b> omit the frame and SQL silently uses RANGE — tied rows get summed together.</div>
+    </div>
+  </div>
+</section>
+
+
+
+<!-- ============ SLIDE 10 : NTILE / PERCENT_RANK ============ -->
+<section class="slide">
+  <div class="kicker">Demo ⑥ · Distribution family</div>
+  <h2>NTILE &amp; PERCENT_RANK — where do I stand?</h2>
+  <div class="body">
+    <div class="col" style="width:820px">
+      <div class="sqlblock"><span class="fn">NTILE</span>(2)         <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> score)
+<span class="fn">PERCENT_RANK</span>()   <span class="kw">OVER</span> (<span class="kw">ORDER BY</span> score)</div>
+      <div style="position:relative;margin-top:26px">
+        <table class="data" id="t-nt">
+          <tr><th>player</th><th>score</th><th>ntile_2</th><th>pct_rank</th></tr>
+          <tr><td>Ana</td><td>95</td><td></td><td></td></tr>
+          <tr><td>Bo</td><td>82</td><td></td><td></td></tr>
+          <tr><td>Cy</td><td>71</td><td></td><td></td></tr>
+          <tr><td>Dee</td><td>60</td><td></td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-nt"></div>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note"><b>NTILE(2)</b> deals rows into 2 buckets as evenly as possible — top half = 1, bottom half = 2 ("top 50%"). <b>PERCENT_RANK</b> = (rank−1)/(rows−1): Ana sits at percentile 1.0 (the very top), Dee at 0.0. Great for quartiles, deciles, leaderboards.</div>
+      <div class="btnrow"><button class="ctl primary" onclick='playNT(this)'>▶ Run</button><button class="ctl" onclick="resetNT()">Reset</button></div>
+      <p class="caption" id="cap-nt"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 11 : COMBINING ============ -->
+<section class="slide">
+  <div class="kicker">Putting it together</div>
+  <h2>All three clauses working at once</h2>
+  <p class="sub">Month-over-month growth, but only compared <i>within each region</i>.</p>
+  <div class="body">
+    <div class="col" style="width:900px">
+      <div class="sqlblock"><span class="kw">SELECT</span> region, month, sales,
+  sales - <span class="fn">LAG</span>(sales) <span class="kw">OVER</span> (
+      <span class="kw">PARTITION BY</span> region
+      <span class="kw">ORDER BY</span> month
+  ) <span class="kw">AS</span> growth
+<span class="kw">FROM</span> orders;</div>
+      <div style="position:relative;margin-top:26px">
+        <table class="data" id="t-combo">
+          <tr><th>region</th><th>month</th><th>sales</th><th>growth</th></tr>
+          <tr data-c="E"><td>East</td><td>Jan</td><td>100</td><td></td></tr>
+          <tr data-c="E"><td>East</td><td>Feb</td><td>150</td><td></td></tr>
+          <tr data-c="W"><td>West</td><td>Jan</td><td>80</td><td></td></tr>
+          <tr data-c="W"><td>West</td><td>Feb</td><td>95</td><td></td></tr>
+        </table>
+        <div class="framebox" id="fb-combo"></div>
+        <svg id="ar-svg2" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible"></svg>
+      </div>
+    </div>
+    <div class="col grow">
+      <div class="note">Notice: Feb-East compares against <b>Jan-East</b>, never against West. The partition acts like a wall. Real questions answered this way: MoM growth, session length, gap-to-previous-event, streaks.</div>
+      <div class="btnrow"><button class="ctl primary" onclick='playCombo(this)'>▶ Run</button><button class="ctl" onclick="resetCombo()">Reset</button></div>
+      <p class="caption" id="cap-combo"></p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 12 : PITFALLS ============ -->
+<section class="slide">
+  <div class="kicker">Before you ship it</div>
+  <h2>Four traps beginners fall into</h2>
+  <div class="body" style="flex-direction:column;gap:26px;justify-content:center">
+    <div class="note"><b>1 · WHERE runs before window functions.</b> You can't filter on them in WHERE. Wrap in a subquery/CTE and filter outside:<br>
+    <span class="mono" style="color:var(--green)">SELECT * FROM (SELECT ..., RANK() OVER (...) rnk FROM t) x WHERE rnk = 1;</span></div>
+    <div class="note"><b>2 · ORDER BY without a frame</b> silently gives you RANGE ... CURRENT ROW — so SUM looks like a running total but ties merge unexpectedly. Always write ROWS explicitly for running totals.</div>
+    <div class="note"><b>3 · LAST_VALUE returns your own row</b> (default frame). Fix: <span class="mono">ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING</span> — you saw this trap live on slide 9.</div>
+    <div class="note"><b>4 · NULLs in LAG/LEAD</b> on the first/last row are normal, not errors. Use <span class="mono">LAG(x, 1, 0)</span> to supply a default, or COALESCE.</div>
+  </div>
+</section>
+
+<!-- ============ SLIDE 13 : CHEAT SHEET ============ -->
+<section class="slide">
+  <div class="kicker">Take-away</div>
+  <h2>Cheat sheet</h2>
+  <div class="body" style="align-items:center">
+    <table class="data" style="font-size:23px">
+      <tr><th>I want…</th><th>Use</th></tr>
+      <tr><td>a strict sequence per group</td><td class="mono" style="color:var(--accent2)">ROW_NUMBER()</td></tr>
+      <tr><td>competition-style ranks</td><td class="mono" style="color:var(--accent2)">RANK() / DENSE_RANK()</td></tr>
+      <tr><td>previous / next row's value</td><td class="mono" style="color:var(--purple)">LAG() / LEAD()</td></tr>
+      <tr><td>the best/worst in the group</td><td class="mono" style="color:var(--purple)">FIRST_VALUE() / LAST_VALUE()</td></tr>
+      <tr><td>running total / moving average</td><td class="mono" style="color:var(--green)">SUM()/AVG() + ROWS frame</td></tr>
+      <tr><td>group totals without losing rows</td><td class="mono" style="color:var(--green)">SUM() OVER (PARTITION BY …)</td></tr>
+      <tr><td>top-N% / quartiles</td><td class="mono" style="color:var(--yellow)">NTILE(n) / PERCENT_RANK()</td></tr>
+    </table>
+    <div class="note" style="width:520px">One sentence to remember:<br><br><b>"A window function computes over a set of related rows — and hands the result back to every single row."</b></div>
+  </div>
+</section>
+
+</div></div>
+<div id="nav">
+  <span id="counter">1 / 13</span>
+  <button onclick="go(-1)">←</button>
+  <button onclick="go(1)">→</button>
+</div>
+<script>
+const stage=document.getElementById('stage');
+function fit(){const s=Math.min(innerWidth/1920,innerHeight/1080);stage.style.transform=`scale(${s})`}
+addEventListener('resize',fit);fit();
+const slides=[...document.querySelectorAll('.slide')];let cur=0;
+const h=parseInt(location.hash.slice(1));if(!isNaN(h))cur=h-1;
+try{cur=+localStorage.getItem('wf-slide')||cur}catch(e){}
+addEventListener('hashchange',()=>{const h=parseInt(location.hash.slice(1));if(!isNaN(h)){cur=h-1;show()}})
+if(cur>=slides.length)cur=0;
+function show(){slides.forEach((s,i)=>s.classList.toggle('active',i===cur));
+ document.getElementById('counter').textContent=(cur+1)+' / '+slides.length;
+ document.getElementById('bar').style.width=((cur+1)/slides.length*100)+'%';
+ try{localStorage.setItem('wf-slide',cur)}catch(e){}}
+function go(d){cur=Math.max(0,Math.min(slides.length-1,cur+d));show()}
+addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '||e.key==='PageDown')go(1);
+ if(e.key==='ArrowLeft'||e.key==='PageUp')go(-1)});
+show();
+// helpers
+const $=id=>document.getElementById(id);
+function stageScale(){const m=stage.style.transform.match(/scale\(([\d.]+)\)/);return m?+m[1]:1}
+function fbShow(fb,sel){const t=document.querySelector(sel);
+ const wr=t.closest('div[style*="position:relative"]')||t.closest('div');
+ const sc=stageScale(),r=t.getBoundingClientRect(),w=wr.getBoundingClientRect();
+ Object.assign($(fb).style,{left:(r.left-w.left)/sc+'px',top:(r.top-w.top)/sc+'px',
+  width:r.width/sc+'px',height:r.height/sc+'px',opacity:1})}
+function fbHide(fb){$(fb).style.opacity=0}
+function drawArrow(svgId,fromEl,toEl,color){ // curved connector from source row to target row
+ const sc=stageScale();
+ const wr=fromEl.closest('div[style*="position:relative"]').getBoundingClientRect();
+ const r1=fromEl.getBoundingClientRect(),r2=toEl.getBoundingClientRect();
+ const x1=(r1.right-wr.left)/sc-14,y1=(r1.top+r1.height/2-wr.top)/sc;
+ const x2=x1+34,y2=(r2.top+r2.height/2-wr.top)/sc;
+ const midY=(y1+y2)/2;
+ const svg=$(svgId);
+ svg.innerHTML=`<defs><marker id="ah-${svgId}" markerWidth="9" markerHeight="8" refX="7" refY="4" orient="auto">
+   <path d="M0,0 L8,4 L0,8 z" fill="${color}"/></marker></defs>
+  <path d="M ${x1} ${y1} C ${x1+46} ${y1}, ${x1+46} ${y2}, ${x2} ${y2}"
+   stroke="${color}" stroke-width="3.5" fill="none" marker-end="url(#ah-${svgId})"
+   style="filter:drop-shadow(0 0 4px ${color})" opacity="0.95"/>`}
+function clearArrow(id){$(id).innerHTML=''}
+function fill(tr,col,val){const td=tr.children[col];td.textContent=val;td.classList.add('newval')}
+function clearCol(tableId,nCols,startCol){document.querySelectorAll('#'+tableId+' tr').forEach((tr,i)=>{
+ if(i===0)return;for(let c=startCol;c<nCols;c++){tr.children[c].textContent='';tr.children[c].classList.remove('newval')}})}
+async function step(ms){await new Promise(r=>setTimeout(r,ms))}
+const sleep=s=>new Promise(r=>setTimeout(r,s));
+
+/* ---- Slide 2 ---- */
+let busy=false;
+async function demoIdea(){if(busy)return;busy=true;clearCol('t-idea',4,3);
+ const rows=[...document.querySelectorAll('#t-idea tr')].slice(1);
+ let run=0;
+ for(const tr of rows){run+=+tr.children[2].textContent;tr.classList.add('win');await sleep(650);
+  fill(tr,3,run===1200?1200:'');fill(tr,3,'1200');await sleep(350);tr.classList.remove('win')}
+ busy=false}
+
+/* ---- Slide 5 : partition ---- */
+async function playPart(btn){if(busy)return;busy=true;btn.disabled=true;resetPart();
+ $('cap-part').innerHTML='<b>Pass 1: EAST partition.</b>';
+ const rows=[...document.querySelectorAll('#t-part tr')].slice(1);
+ const east=rows.filter(r=>r.dataset.p==='E'),west=rows.filter(r=>r.dataset.p==='W');
+ let s=0;for(const tr of east){tr.classList.add('peer');fbShow('fb-part','#t-part tbody tr:nth-child('+([...rows].indexOf(tr)+2)+')');
+  await sleep(600);s+=+tr.children[2].textContent;fill(tr,3,s);await sleep(300);tr.classList.remove('peer')}
+ await sleep(400);$('cap-part').innerHTML='<b>Pass 2: WEST partition.</b> East total was 500; West starts fresh.';
+ s=0;for(const tr of west){tr.classList.add('peer');
+  fbShow('fb-part','#t-part tbody tr:nth-child('+([...rows].indexOf(tr)+2)+')');
+  await sleep(600);s+=+tr.children[2].textContent;fill(tr,3,s);await sleep(300);tr.classList.remove('peer')}
+ fbHide('fb-part');$('cap-part').innerHTML='Two independent windows: <b>East → 500</b>, <b>West → 700</b>. No GROUP BY collapse.';
+ btn.disabled=false;busy=false}
+function resetPart(){clearCol('t-part',4,3);fbHide('fb-part')}
+
+/* ---- Slide 6 : rank ---- */
+async function playRank(btn){if(busy)return;busy=true;btn.disabled=true;resetRank();
+ const rows=[...document.querySelectorAll('#t-rank tr')].slice(1);
+ $('rank-note').innerHTML='Scanning rows sorted by score DESC… filling <b>ROW_NUMBER</b> first.';
+ for(let i=0;i<4;i++){fbShow('fb-rank','#t-rank tbody tr:nth-child('+(i+1)+')');await sleep(550);fill(rows[i],2,i+1);await sleep(250)}
+ await sleep(500);
+ $('rank-note').innerHTML='<b>RANK:</b> Ana & Bo tied → both get 1. Cy skips to <b>3</b> (two rows ahead). Dee = 4.';
+ rows[0].classList.add('peer');rows[1].classList.add('peer');await sleep(700);
+ fill(rows[0],3,1);fill(rows[1],3,1);rows.forEach(r=>r.classList.remove('peer'));await sleep(600);
+ fill(rows[2],3,3);await sleep(450);fill(rows[3],3,4);await sleep(600);
+ $('rank-note').innerHTML='<b>DENSE_RANK:</b> ties still share 1, but no skipping — Cy gets <b>2</b>.';
+ await sleep(500);fill(rows[0],4,1);fill(rows[1],4,1);await sleep(450);fill(rows[2],4,2);await sleep(400);fill(rows[3],4,3);
+ fbHide('fb-rank');$('rank-note').innerHTML='Same data, three different answers — pick based on whether ties should skip.';
+ btn.disabled=false;busy=false}
+function resetRank(){clearCol('t-rank',5,2);fbHide('fb-rank')}
+
+/* ---- Slide 7 : lag/lead ---- */
+async function playLag(btn){if(busy)return;busy=true;btn.disabled=true;resetLag();$('cap-lag').textContent='';
+ const tbl=$('t-lag'),rows=[...tbl.querySelectorAll('tr')].slice(1);
+ const wrap=tbl.parentElement.getBoundingClientRect();
+ async function pass(col,offset,label,color){$('cap-lag').innerHTML=label;
+  for(let i=0;i<rows.length;i++){fbShow('fb-lag','#t-lag tbody tr:nth-child('+(i+1)+')');
+   const src=i+offset;
+   if(src<0||src>=rows.length){clearArrow('ar-svg');fill(rows[i],col,'NULL')}
+   else{drawArrow('ar-svg',rows[src],rows[i],color);
+    await sleep(650);fill(rows[i],col,rows[src].children[1].textContent)}
+   await sleep(350)}clearArrow('ar-svg')}
+ await pass(2,-1,'<b>LAG:</b> each row reaches UP to the previous month.','#f0883e');
+ await sleep(700);
+ await pass(3,1,'<b>LEAD:</b> each row reaches DOWN to the next month.','#58a6ff');
+ fbHide('fb-lag');$('cap-lag').innerHTML='Edges have no neighbour → <b>NULL</b>. That\'s expected behaviour, not an error.';
+ btn.disabled=false;busy=false}
+function resetLag(){clearCol('t-lag',4,2);fbHide('fb-lag');clearArrow('ar-svg')}
+
+/* ---- Slide 8 : running total ---- */
+let slideMode=false;
+function setRunMode(slide){if(busy)return;slideMode=slide;
+ $('btn-run-mode').classList.toggle('primary',!slide);
+ $('btn-slide-mode').classList.toggle('primary',slide);
+ $('run-frame').textContent=slide
+  ?'ROWS BETWEEN 1 PRECEDING AND CURRENT ROW'
+  :'ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW';
+ resetRun();
+ $('cap-run').innerHTML=slide
+  ?'Moving frame: <b>only previous + current row</b> — a 2-row moving sum.'
+  :'Frame = everything from the top up to here.';
+ playRun()}
+async function playRun(){if(busy)return;busy=true;resetRun();
+ const rows=[...document.querySelectorAll('#t-run tr')].slice(1);
+ if(!slideMode){
+  $('cap-run').innerHTML='Frame = <b>everything from the top up to the current row.</b> Watch it grow.';
+  let s=0;for(let i=0;i<4;i++){
+   const fb=$('fb-run'),t1=document.querySelector('#t-run tbody tr:nth-child(1)'),t2=rows[i];
+   const sc=stageScale(),wr=t1.closest('div[style*="position:relative"]').getBoundingClientRect(),r1=t1.getBoundingClientRect(),r2=t2.getBoundingClientRect();
+   Object.assign(fb.style,{left:(r1.left-wr.left)/sc+'px',top:(r1.top-wr.top)/sc+'px',
+    width:r1.width/sc+'px',height:(r2.bottom-r1.top)/sc+'px',opacity:1});
+   await sleep(650);s+=+rows[i].children[1].textContent;fill(rows[i],2,s);await sleep(350)}
+ }else{
+  $('cap-run').innerHTML='Moving frame: <b>only previous + current row.</b> A 2-row moving sum — watch it slide.';
+  for(let i=0;i<4;i++){
+   const fb=$('fb-run'),t1=rows[Math.max(0,i-1)],t2=rows[i];
+   const sc=stageScale(),wr=t1.closest('div[style*="position:relative"]').getBoundingClientRect(),r1=t1.getBoundingClientRect(),r2=t2.getBoundingClientRect();
+   Object.assign(fb.style,{left:(r1.left-wr.left)/sc+'px',top:(r1.top-wr.top)/sc+'px',
+    width:r1.width/sc+'px',height:(r2.bottom-r1.top)/sc+'px',opacity:1});
+   await sleep(650);
+   fill(rows[i],2,+rows[i].children[1].textContent+(i>0?+rows[i-1].children[1].textContent:0));await sleep(350)}
+ }
+ fbHide('fb-run');
+ $('cap-run').innerHTML=!slideMode
+  ?'Classic <b>running total</b>: 100 → 250 → 370 → 550.'
+  :'Moving sum: 100 → 250 → 270 → 300. Same function, different frame!';
+ busy=false}
+function resetRun(){clearCol('t-run',3,2);fbHide('fb-run')}
+
+/* ---- Slide 9 : bounds explorer ---- */
+const BOUNDS={
+ up:{label:'UNBOUNDED PRECEDING AND CURRENT ROW',sql:'ROWS BETWEEN <span class="hl">UNBOUNDED PRECEDING</span> AND CURRENT ROW',
+     desc:'<b>UNBOUNDED PRECEDING → CURRENT ROW:</b> frame starts at the very top and grows down to each row. Classic running total: 100 → 250 → 370 → 550 → 640.',
+     lo:i=>0,hi:i=>i},
+ '2p':{label:'2 PRECEDING AND CURRENT ROW',sql:'ROWS BETWEEN <span class="hl">2 PRECEDING</span> AND CURRENT ROW',
+     desc:'<b>2 PRECEDING → CURRENT ROW:</b> a 3-row moving window that slides — only the last 3 months count at each step. This is how moving averages work.',
+     lo:i=>Math.max(0,i-2),hi:i=>i},
+ cr:{label:'CURRENT ROW AND CURRENT ROW',sql:'ROWS BETWEEN <span class="hl">CURRENT ROW</span> AND CURRENT ROW',
+     desc:'<b>CURRENT ROW only:</b> the frame shrinks to the single row — the sum is just the row\'s own value. Useful for comparisons against other window columns.',
+     lo:i=>i,hi:i=>i},
+ '1f':{label:'CURRENT ROW AND 1 FOLLOWING',sql:'ROWS BETWEEN CURRENT ROW AND <span class="hl">1 FOLLOWING</span>',
+     desc:'<b>CURRENT ROW → 1 FOLLOWING:</b> the frame looks ahead — current month + next month. The last row has no follower → NULL. Lead-style analysis.',
+     lo:i=>i,hi:i=>i+1},
+ uf:{label:'CURRENT ROW AND UNBOUNDED FOLLOWING',sql:'ROWS BETWEEN CURRENT ROW AND <span class="hl">UNBOUNDED FOLLOWING</span>',
+     desc:'<b>CURRENT ROW → UNBOUNDED FOLLOWING:</b> frame runs from each row to the end — a "remaining total" that shrinks: 640 → 540 → 390 → 270 → 90.',
+     lo:i=>i,hi:i=>4}
+};
+let boundsBusy=false;
+async function playBounds(mode){if(boundsBusy)return;boundsBusy=true;
+ const cfg=BOUNDS[mode],rows=[...document.querySelectorAll('#t-bounds tr')].slice(1);
+ clearCol('t-bounds',3,2);
+ document.querySelectorAll('.btnrow .ctl[id^="bb-"]').forEach(b=>b.classList.remove('primary'));
+ $('bb-'+mode).classList.add('primary');
+ $('bounds-sql').innerHTML=cfg.sql;
+ $('cap-bounds').innerHTML=cfg.desc;
+ const wrEl=rows[0].closest('div[style*="position:relative"]');
+ const sc=stageScale(),wr=wrEl.getBoundingClientRect();
+ for(let i=0;i<5;i++){
+  const lo=cfg.lo(i),hi=cfg.hi(i);
+  if(hi>4){ // 1 FOLLOWING on last row
+   fbHide('fb-bounds');fill(rows[i],2,'NULL');await sleep(700);continue}
+  const r1=rows[lo].getBoundingClientRect(),r2=rows[hi].getBoundingClientRect();
+  Object.assign($('fb-bounds').style,{left:(r1.left-wr.left)/sc+'px',top:(r1.top-wr.top)/sc+'px',
+   width:r1.width/sc+'px',height:(r2.bottom-r1.top)/sc+'px',opacity:1});
+  await sleep(750);
+  let s=0;for(let k=lo;k<=hi;k++)s+=+rows[k].children[1].textContent;
+  fill(rows[i],2,s);await sleep(450)}
+ fbHide('fb-bounds');boundsBusy=false}
+function resetBounds(){clearCol('t-bounds',3,2);fbHide('fb-bounds')}
+
+/* ---- Slide 10 : ROWS vs RANGE vs GROUPS ---- */
+let rrgBusy=false;
+async function playRRG(mode){if(rrgBusy)return;rrgBusy=true;
+ const rows=[...document.querySelectorAll('#t-rrg tr')].slice(1);
+ clearCol('t-rrg',3,2);
+ ['rows','range','groups'].forEach(m=>{const b=$('rb-'+m);b.classList.toggle('primary',m===mode)});
+ const kw={rows:'ROWS',range:'RANGE',groups:'GROUPS'}[mode];
+ $('rrg-sql').innerHTML=`SUM(sales) OVER (ORDER BY sales\n  <span class="hl">${kw}</span> BETWEEN 1 PRECEDING AND CURRENT ROW)`;
+ const sales=[100,150,150,180,200];
+ // frame row-span per current row for each mode
+ let spans,caps;
+ if(mode==='rows'){spans=[[0,0],[0,1],[1,2],[2,3],[3,4]];
+  caps='ROWS counts <b>physical rows</b>: exactly 1 row above, ties ignored. Bo gets 100+150=250, but Cy gets 150+150=300 — the tie is split.'}
+ else if(mode==='range'){spans=[[0,0],[1,2],[1,2],[3,3],[4,4]];
+  caps='RANGE counts <b>values within 1 unit</b> (current−1 … current): Bo &amp; Cy both grab the whole tie group → both get 150+150=300. Dee: nothing between 179 and 181 except herself → 180.'}
+ else{spans=[[0,0],[0,1],[0,1],[1,3],[3,4]];
+  caps='GROUPS counts <b>tie-groups</b>: 1 PRECEDING group = the entire previous group of tied rows. Dee\'s previous group is the Bo+Cy pair → 150+150+180=480.'}
+ $('cap-rrg').innerHTML=caps;
+ const wrEl=rows[0].closest('div[style*="position:relative"]');
+ const sc=stageScale(),wr=wrEl.getBoundingClientRect();
+ for(let i=0;i<5;i++){
+  const [lo,hi]=spans[i];
+  const r1=rows[lo].getBoundingClientRect(),r2=rows[hi].getBoundingClientRect();
+  Object.assign($('fb-rrg').style,{left:(r1.left-wr.left)/sc+'px',top:(r1.top-wr.top)/sc+'px',
+   width:r1.width/sc+'px',height:(r2.bottom-r1.top)/sc+'px',opacity:1});
+  await sleep(800);
+  let s=0;for(let k=lo;k<=hi;k++)s+=sales[k];
+  fill(rows[i],2,s);await sleep(400)}
+ fbHide('fb-rrg');
+ $('cap-rrg').innerHTML=mode==='rows'
+  ?'ROWS result: 100 → 250 → 300 → 330 → 380. Pure row positions.'
+  :mode==='range'
+  ?'RANGE result: 100 → 300 → 300 → 180 → 200. Ties move together — this is why SUM "looks wrong" when you omit an explicit ROWS frame!'
+  :'GROUPS result: 100 → 250 → 250 → 480 → 380. Tie-groups move as atomic blocks.';
+ rrgBusy=false}
+function resetRRG(){clearCol('t-rrg',3,2);fbHide('fb-rrg')}
+
+/* ---- Slide 10 : ntile ---- */
+async function playNT(btn){if(busy)return;busy=true;btn.disabled=true;resetNT();$('cap-nt').textContent='';
+ const rows=[...document.querySelectorAll('#t-nt tr')].slice(1);
+ $('cap-nt').innerHTML='<b>NTILE(2):</b> dealing 4 rows into 2 buckets — top half bucket 1, bottom half bucket 2.';
+ for(let i=0;i<4;i++){fbShow('fb-nt','#t-nt tbody tr:nth-child('+(i+1)+')');await sleep(450);
+  fill(rows[i],2,i<2?1:2);rows[i].classList.toggle('peer',i>=2);await sleep(250)}
+ rows.forEach(r=>r.classList.remove('peer'));
+ $('cap-nt').innerHTML='<b>PERCENT_RANK</b> = (rank − 1) / (n − 1). Best row = 1.0, worst = 0.0.';
+ await sleep(700);
+ const pr=[1,0.67,0.33,0];
+ for(let i=0;i<4;i++){fbShow('fb-nt','#t-nt tbody tr:nth-child('+(i+1)+')');await sleep(420);
+  fill(rows[i],3,pr[i]);await sleep(220)}
+ fbHide('fb-nt');$('cap-nt').innerHTML='NTILE answers “which group am I in?” · PERCENT_RANK answers “how far from the bottom?”';
+ btn.disabled=false;busy=false}
+function resetNT(){clearCol('t-nt',4,2);fbHide('fb-nt')}
+
+/* ---- Slide 11 : combo ---- */
+async function playCombo(btn){if(busy)return;busy=true;btn.disabled=true;resetCombo();$('cap-combo').textContent='';
+ const rows=[...document.querySelectorAll('#t-combo tr')].slice(1);
+ $('cap-combo').innerHTML='LAG with <b>PARTITION BY region</b>: East rows compare only to East.';
+ const pairs=[[0,null],[1,0],[2,null],[3,2]];
+ const wrap=rows[0].parentElement.parentElement.getBoundingClientRect();
+ for(const [ti,si] of pairs){
+  const tr=rows[ti];tr.classList.add(tr.dataset.c==='E'?'peer':'win');
+  fbShow('fb-combo','#t-combo tbody tr:nth-child('+(ti+1)+')');
+  if(si!==null){const src=rows[si];
+   tr.classList.contains('win')?drawArrow('ar-svg2',src,tr,'#f0883e'):drawArrow('ar-svg2',src,tr,'#58a6ff');
+   await sleep(650);
+   const d=+tr.children[2].textContent - +src.children[2].textContent;
+   fill(tr,3,(d>=0?'+':'')+d);}
+  else{fill(tr,3,'NULL')}
+   await sleep(400);tr.classList.remove('peer','win');clearArrow('ar-svg2')}
+ function arHide(){const ar=$('ar-lag');ar.style.opacity=0}
+ fbHide('fb-combo');$('cap-combo').innerHTML='Each partition restarted at NULL — regions never contaminate each other.';
+ btn.disabled=false;busy=false}
+function resetCombo(){clearCol('t-combo',4,3);fbHide('fb-combo');clearArrow('ar-svg2')}
+</script>
+</body>
+</html>
